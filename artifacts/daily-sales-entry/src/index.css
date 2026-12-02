@@ -290,6 +290,7 @@ button:disabled { cursor: not-allowed; }
 .button:active { transform: translateY(0); }
 .button:focus-visible { outline: 3px solid rgba(227,6,19,.3); outline-offset: 2px; }
 .button-primary { color: var(--paper); background: var(--accent); box-shadow: 0 4px 0 var(--accent-deep); }
+.login-submit:disabled { color: #fff; background: var(--accent); box-shadow: 0 4px 0 var(--accent-deep); opacity: 1; cursor: not-allowed; }
 .button-primary:hover { background: var(--accent-deep); }
 .button-whatsapp { color: #fffafa; background: #2b1114; box-shadow: 0 4px 0 #14080a; }
 .button-whatsapp:hover { color: #fffafa; background: #14080a; }
