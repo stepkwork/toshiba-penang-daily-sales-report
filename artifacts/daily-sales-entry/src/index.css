@@ -88,14 +88,29 @@ button:disabled { cursor: not-allowed; }
   object-position: center;
 }
 .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.button.admin-button { min-height: 36px; padding: 0 12px; font-size: 11px; }
+.topbar-actions > .button {
+  flex: none;
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 38px;
+  min-width: 38px;
+  margin: 0;
+  padding: 0 14px;
+  gap: 7px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: none;
+  font: 700 11px/1 var(--app-font-mono);
+}
+.topbar-actions > .button:hover { color: var(--ink); background: hsl(var(--secondary)); }
+.topbar-actions > .button svg { width: 16px; height: 16px; flex: none; }
+.topbar-actions > .survey-button { width: 38px; padding: 0; }
 @media (max-width: 520px) {
-  .button.admin-button { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; }
-  .button.admin-button svg { width: 18px; height: 18px; flex: none; }
+  .topbar-actions > .button { width: 38px; padding: 0; }
   .admin-label { display: none; }
 }
-.button.survey-button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
-.button.survey-button svg { flex: none; }
 .model-manager { width: min(100%, 520px); max-height: 88vh; display: flex; flex-direction: column; padding-top: 28px; }
 .manager-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
 .manager-tab { padding: 7px 10px; color: var(--ink-soft); background: transparent; border: 1px solid var(--line); border-radius: 8px; font: 700 11px/1 var(--app-font-mono); cursor: pointer; }
