@@ -96,6 +96,9 @@ button:disabled { cursor: not-allowed; }
 .day-chip i { width: 7px; height: 7px; display: block; background: var(--accent); border-radius: 50%; }
 .topbar-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .admin-button { min-height: 36px; padding: 0 12px; font-size: 11px; }
+.survey-button { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; color: #fff; background: hsl(var(--accent)); border-radius: 50%; box-shadow: 0 3px 0 var(--accent-deep); transition: transform .18s ease, background-color .18s ease; }
+.survey-button:hover { background: var(--accent-deep); transform: translateY(-2px); }
+.survey-button:focus-visible { outline: 3px solid rgba(227,6,19,.3); outline-offset: 2px; }
 .model-manager { width: min(100%, 520px); max-height: 88vh; display: flex; flex-direction: column; padding-top: 28px; }
 .manager-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
 .manager-tab { padding: 7px 10px; color: var(--ink-soft); background: transparent; border: 1px solid var(--line); border-radius: 8px; font: 700 11px/1 var(--app-font-mono); cursor: pointer; }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUp, Check, Clipboard, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, Clipboard, ClipboardList, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -18,6 +18,7 @@ type ReportForm = {
 };
 
 const PRODUCT_CODES: ProductCode[] = ['FFC', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
+const SURVEY_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSecdSQKgvaTo0eVXbMKjrlHJrq5XL78MasoRn-8gIpdz9t-IQ/viewform';
 
 type ModelRecord = { id: number; category: ProductCode; name: string };
 type ModelCatalog = Record<ProductCode, ModelRecord[]>;
@@ -452,6 +453,7 @@ function App() {
         </div>
         <div className="topbar-actions">
           <div className="day-chip"><i /> Client-side workspace</div>
+          <a className="survey-button" href={SURVEY_URL} target="_blank" rel="noopener noreferrer" aria-label="Open survey" title="Survey" data-testid="link-survey"><ClipboardList size={18} /></a>
           {isAdmin ? (
             <>
               <button className="button button-secondary admin-button" type="button" onClick={() => setShowManager(true)} data-testid="button-manage-models"><Settings size={14} /> Manage models</button>
