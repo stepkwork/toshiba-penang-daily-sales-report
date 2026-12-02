@@ -455,11 +455,11 @@ function App() {
           <a className="survey-button" href={SURVEY_URL} target="_blank" rel="noopener noreferrer" aria-label="Open survey" title="Survey" data-testid="link-survey"><ClipboardList size={18} /></a>
           {isAdmin ? (
             <>
-              <button className="button button-secondary admin-button" type="button" onClick={() => setShowManager(true)} data-testid="button-manage-models"><Settings size={14} /> Manage models</button>
-              <button className="button button-quiet admin-button" type="button" onClick={logout} data-testid="button-admin-logout"><LogOut size={14} /> Log out</button>
+              <button className="button button-secondary admin-button" type="button" aria-label="Manage models" title="Manage models" onClick={() => setShowManager(true)} data-testid="button-manage-models"><Settings size={14} /><span className="admin-label">Manage models</span></button>
+              <button className="button button-quiet admin-button" type="button" aria-label="Log out" title="Log out" onClick={logout} data-testid="button-admin-logout"><LogOut size={14} /><span className="admin-label">Log out</span></button>
             </>
           ) : (
-            <button className="button button-secondary admin-button" type="button" onClick={() => setShowLogin(true)} data-testid="button-admin-open"><Lock size={14} /> Admin</button>
+            <button className="button button-secondary admin-button" type="button" aria-label="Admin login" title="Admin login" onClick={() => setShowLogin(true)} data-testid="button-admin-open"><Lock size={14} /><span className="admin-label">Admin</span></button>
           )}
         </div>
       </header>
