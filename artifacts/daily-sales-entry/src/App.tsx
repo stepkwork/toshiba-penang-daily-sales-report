@@ -452,7 +452,6 @@ function App() {
           <img className="toshiba-logo" src={toshibaLogo} alt="Toshiba" />
         </div>
         <div className="topbar-actions">
-          <div className="day-chip"><i /> Client-side workspace</div>
           <a className="survey-button" href={SURVEY_URL} target="_blank" rel="noopener noreferrer" aria-label="Open survey" title="Survey" data-testid="link-survey"><ClipboardList size={18} /></a>
           {isAdmin ? (
             <>

@@ -70,9 +70,8 @@ button:disabled { cursor: not-allowed; }
 .topbar, .main-grid, .footer-note { position: relative; z-index: 1; }
 .topbar {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
   gap: 12px;
   max-width: 1280px;
   margin: 0 auto;
@@ -88,17 +87,7 @@ button:disabled { cursor: not-allowed; }
   object-fit: cover;
   object-position: center;
 }
-.day-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--ink-soft);
-  font: 500 10px/1 var(--app-font-mono);
-  letter-spacing: .05em;
-  text-transform: uppercase;
-}
-.day-chip i { width: 7px; height: 7px; display: block; background: var(--accent); border-radius: 50%; }
-.topbar-actions { display: flex; align-items: center; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.topbar-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .admin-button { min-height: 36px; padding: 0 12px; font-size: 11px; }
 .survey-button { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; color: #fff; background: hsl(var(--accent)); border-radius: 50%; box-shadow: 0 3px 0 var(--accent-deep); transition: transform .18s ease, background-color .18s ease; }
 .survey-button:hover { background: var(--accent-deep); transform: translateY(-2px); }
@@ -355,7 +344,8 @@ button:disabled { cursor: not-allowed; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes dialog-in { from { opacity: 0; transform: scale(.97) translateY(5px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @media (min-width: 680px) {
-  .topbar { padding: 28px 34px 22px; }
+  .topbar { flex-direction: row; justify-content: space-between; padding: 28px 34px 22px; }
+  .topbar-actions { justify-content: flex-end; }
   .main-grid { padding: 20px 34px 36px; }
   .footer-note { min-height: 51px; padding: 0 34px 36px; }
   .form-card, .products-card, .preview-card { padding: 25px; }
