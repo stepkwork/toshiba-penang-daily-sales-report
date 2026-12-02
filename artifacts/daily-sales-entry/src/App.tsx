@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Clipboard, MessageCircle, Plus, RotateCcw, Send, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, Clipboard, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -19,22 +19,38 @@ type ReportForm = {
 
 const PRODUCT_CODES: ProductCode[] = ['FFC', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
 
-const modelsByCategory = PRODUCT_CODES.reduce((catalog, code) => {
-  catalog[code] = [];
+type ModelRecord = { id: number; category: ProductCode; name: string };
+type ModelCatalog = Record<ProductCode, ModelRecord[]>;
+
+function groupModels(models: Array<Omit<ModelRecord, 'id'> & { id?: number }>): ModelCatalog {
+  const catalog = PRODUCT_CODES.reduce((result, code) => {
+    result[code] = [];
+    return result;
+  }, {} as ModelCatalog);
+  models.forEach((model, index) => {
+    if (PRODUCT_CODES.includes(model.category)) catalog[model.category].push({ ...model, id: model.id ?? -(index + 1) });
+  });
   return catalog;
-}, {} as Record<ProductCode, string[]>);
+}
 
-modelCatalogText.split(/\r?\n/).forEach((line) => {
-  const [category, model] = line.split('\t', 2);
-  if (category && model?.trim() && PRODUCT_CODES.includes(category as ProductCode)) {
-    modelsByCategory[category as ProductCode].push(model.trim());
-  }
-});
+// Bundled list used only when the database API is unreachable (e.g. local dev without the Worker).
+const FALLBACK_CATALOG = groupModels(
+  modelCatalogText.split(/\r?\n/).flatMap((line) => {
+    const [category, name] = line.split('\t', 2);
+    return category && name?.trim() ? [{ category: category as ProductCode, name: name.trim() }] : [];
+  }),
+);
 
-const MODEL_OPTIONS_BY_CATEGORY = PRODUCT_CODES.reduce((options, code) => {
-  options[code] = ['-- Select model --', ...modelsByCategory[code]];
-  return options;
-}, {} as Record<ProductCode, string[]>);
+async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error((data as { error?: string }).error || 'Request failed.');
+  return data as T;
+}
 
 function localToday() {
   const now = new Date();
@@ -147,6 +163,7 @@ function ProductRow({
   index,
   entry,
   errors,
+  models,
   canRemove,
   onChange,
   onRemove,
@@ -155,6 +172,7 @@ function ProductRow({
   index: number;
   entry: ProductEntry;
   errors: ErrorMap;
+  models: string[];
   canRemove: boolean;
   onChange: (field: keyof ProductEntry, value: string) => void;
   onRemove: () => void;
@@ -168,7 +186,8 @@ function ProductRow({
         <div className="field">
           <label htmlFor={`model-${code}-${index}`}>Model</label>
           <select id={`model-${code}-${index}`} className={`select${errorFor('model') ? ' input-error' : ''}`} value={entry.model} onChange={(event) => onChange('model', event.target.value)} data-testid={`select-model-${code.toLowerCase()}-${index}`} aria-invalid={Boolean(errorFor('model'))}>
-            {MODEL_OPTIONS_BY_CATEGORY[code].map((model) => <option key={model} value={model === '-- Select model --' ? '' : model}>{model}</option>)}
+            <option value="">-- Select model --</option>
+            {models.map((model) => <option key={model} value={model}>{model}</option>)}
           </select>
           {errorFor('model') && <span className="field-error" role="alert">{errorFor('model')}</span>}
         </div>
@@ -191,11 +210,146 @@ function ProductRow({
   );
 }
 
+function LoginDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api('/api/admin/login', 'POST', { password });
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <form className="clear-dialog" role="dialog" aria-modal="true" aria-labelledby="login-dialog-title" onSubmit={submit}>
+        <h2 id="login-dialog-title">Admin login</h2>
+        <p>Sign in to add, edit or remove models.</p>
+        <div className="field" style={{ marginTop: 16 }}>
+          <label htmlFor="admin-password">Password</label>
+          <input id="admin-password" className={`input${error ? ' input-error' : ''}`} type="password" autoFocus autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} data-testid="input-admin-password" />
+          {error && <span className="field-error" role="alert">{error}</span>}
+        </div>
+        <div className="dialog-actions">
+          <button className="button button-secondary" type="button" onClick={onClose}>Cancel</button>
+          <button className="button button-primary" type="submit" disabled={busy || !password} data-testid="button-admin-login">Log in</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog: ModelCatalog; onClose: () => void; onChanged: () => Promise<void>; onUnauthorized: () => void }) {
+  const [category, setCategory] = useState<ProductCode>('FFC');
+  const [newName, setNewName] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+      await onChanged();
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Request failed.';
+      if (message === 'Admin login required.') onUnauthorized();
+      setError(message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const add = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (await run(() => api('/api/models', 'POST', { category, name: newName }))) setNewName('');
+  };
+  const saveEdit = async (model: ModelRecord) => {
+    if (await run(() => api(`/api/models/${model.id}`, 'PUT', { category: model.category, name: editName }))) setEditingId(null);
+  };
+  const remove = (model: ModelRecord) => {
+    if (window.confirm(`Delete ${model.name}?`)) void run(() => api(`/api/models/${model.id}`, 'DELETE'));
+  };
+
+  return (
+    <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="clear-dialog model-manager" role="dialog" aria-modal="true" aria-labelledby="model-manager-title">
+        <button className="button button-quiet" type="button" aria-label="Close model manager" onClick={onClose} style={{ position: 'absolute', top: 10, right: 10 }}><X size={17} /></button>
+        <h2 id="model-manager-title">Manage models</h2>
+        <div className="manager-tabs" role="tablist">
+          {PRODUCT_CODES.map((code) => (
+            <button key={code} type="button" role="tab" aria-selected={code === category} className={`manager-tab${code === category ? ' active' : ''}`} onClick={() => { setCategory(code); setEditingId(null); setError(''); }}>{code} <small>{catalog[code].length}</small></button>
+          ))}
+        </div>
+        <form className="manager-add" onSubmit={add}>
+          <input className="input" type="text" placeholder={`New ${category} model`} maxLength={80} value={newName} onChange={(event) => setNewName(event.target.value)} data-testid="input-new-model" />
+          <button className="button button-primary" type="submit" disabled={busy || !newName.trim()} data-testid="button-add-model"><Plus size={14} /> Add</button>
+        </form>
+        {error && <span className="field-error" role="alert">{error}</span>}
+        <ul className="manager-list">
+          {catalog[category].map((model) => (
+            <li key={model.id}>
+              {editingId === model.id ? (
+                <>
+                  <input className="input" type="text" maxLength={80} autoFocus value={editName} onChange={(event) => setEditName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void saveEdit(model); if (event.key === 'Escape') setEditingId(null); }} />
+                  <button className="button button-quiet" type="button" aria-label="Save" disabled={busy || !editName.trim()} onClick={() => void saveEdit(model)}><Check size={15} /></button>
+                  <button className="button button-quiet" type="button" aria-label="Cancel" onClick={() => setEditingId(null)}><X size={15} /></button>
+                </>
+              ) : (
+                <>
+                  <span>{model.name}</span>
+                  <button className="button button-quiet" type="button" aria-label={`Edit ${model.name}`} disabled={busy} onClick={() => { setEditingId(model.id); setEditName(model.name); }}><Pencil size={14} /></button>
+                  <button className="button button-quiet" type="button" aria-label={`Delete ${model.name}`} disabled={busy} onClick={() => remove(model)}><Trash2 size={14} /></button>
+                </>
+              )}
+            </li>
+          ))}
+          {!catalog[category].length && <li className="manager-empty">No models in {category} yet.</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [form, setForm] = useState<ReportForm>(initialForm);
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [errors, setErrors] = useState<ErrorMap>({});
+  const [catalog, setCatalog] = useState<ModelCatalog>(FALLBACK_CATALOG);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [showManager, setShowManager] = useState(false);
+
+  const loadModels = useCallback(async () => {
+    const data = await api<{ models: ModelRecord[] }>('/api/models');
+    setCatalog(groupModels(data.models));
+  }, []);
+
+  useEffect(() => {
+    loadModels().catch(() => undefined);
+    api<{ admin: boolean }>('/api/admin/me').then((data) => setIsAdmin(data.admin)).catch(() => undefined);
+  }, [loadModels]);
+
+  const logout = async () => {
+    await api('/api/admin/logout', 'POST').catch(() => undefined);
+    setIsAdmin(false);
+    setShowManager(false);
+    flash('Logged out.');
+  };
 
   const report = useMemo(() => buildReport(form), [form]);
   const enteredCount = useMemo(
@@ -288,7 +442,17 @@ function App() {
         <div className="brand" data-testid="brand-daily-sales">
           <img className="toshiba-logo" src={toshibaLogo} alt="Toshiba" />
         </div>
-        <div className="day-chip"><i /> Client-side workspace</div>
+        <div className="topbar-actions">
+          <div className="day-chip"><i /> Client-side workspace</div>
+          {isAdmin ? (
+            <>
+              <button className="button button-secondary admin-button" type="button" onClick={() => setShowManager(true)} data-testid="button-manage-models"><Settings size={14} /> Manage models</button>
+              <button className="button button-quiet admin-button" type="button" onClick={logout} data-testid="button-admin-logout"><LogOut size={14} /> Log out</button>
+            </>
+          ) : (
+            <button className="button button-secondary admin-button" type="button" onClick={() => setShowLogin(true)} data-testid="button-admin-open"><Lock size={14} /> Admin</button>
+          )}
+        </div>
       </header>
 
       <main className="main-grid">
@@ -343,6 +507,7 @@ function App() {
                       index={index}
                       entry={entry}
                       errors={errors}
+                      models={catalog[code].map((model) => model.name)}
                       canRemove={form.products[code].length > 1}
                       onChange={(field, value) => updateProduct(code, index, field, value)}
                       onRemove={() => removeProduct(code, index)}
@@ -409,6 +574,8 @@ function App() {
       <div className="footer-note">No account. No saved data. Your figures stay in this browser until you clear them.</div>
 
       {feedbackMessage && <div className="toast-message" role="status" data-testid="status-feedback">{feedbackMessage}</div>}
+      {showLogin && <LoginDialog onClose={() => setShowLogin(false)} onSuccess={() => { setIsAdmin(true); setShowLogin(false); flash('Logged in as admin.'); }} />}
+      {showManager && <ModelManager catalog={catalog} onClose={() => setShowManager(false)} onChanged={loadModels} onUnauthorized={() => { setIsAdmin(false); setShowManager(false); }} />}
       {showClearDialog && <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowClearDialog(false); }}>
         <div className="clear-dialog" role="dialog" aria-modal="true" aria-labelledby="clear-dialog-title">
           <button className="button button-quiet" type="button" aria-label="Close clear confirmation" onClick={() => setShowClearDialog(false)} data-testid="button-close-clear-dialog" style={{ position: 'absolute', margin: '-12px -12px 0 0', right: '22px' }}><X size={17} /></button>
