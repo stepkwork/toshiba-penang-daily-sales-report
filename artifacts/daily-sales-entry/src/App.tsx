@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Clipboard, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, Clipboard, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -333,6 +333,14 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [showManager, setShowManager] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 300);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const loadModels = useCallback(async () => {
     const data = await api<{ models: ModelRecord[] }>('/api/models');
@@ -573,6 +581,7 @@ function App() {
       </main>
       <div className="footer-note">No account. No saved data. Your figures stay in this browser until you clear them.</div>
 
+      {showScrollTop && <button className="scroll-top" type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} data-testid="button-scroll-top"><ArrowUp size={20} /></button>}
       {feedbackMessage && <div className="toast-message" role="status" data-testid="status-feedback">{feedbackMessage}</div>}
       {showLogin && <LoginDialog onClose={() => setShowLogin(false)} onSuccess={() => { setIsAdmin(true); setShowLogin(false); flash('Logged in as admin.'); }} />}
       {showManager && <ModelManager catalog={catalog} onClose={() => setShowManager(false)} onChanged={loadModels} onUnauthorized={() => { setIsAdmin(false); setShowManager(false); }} />}

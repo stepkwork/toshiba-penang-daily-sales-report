@@ -299,6 +299,9 @@ button:disabled { cursor: not-allowed; }
 .button-quiet { min-height: 42px; color: var(--ink-soft); background: transparent; border-color: transparent; }
 .button-quiet:hover { color: var(--accent-deep); background: var(--secondary); }
 .preview-sticky { position: sticky; top: 18px; }
+.scroll-top { position: fixed; z-index: 15; right: 18px; bottom: 18px; display: grid; place-items: center; width: 48px; height: 48px; color: #fff; background: hsl(var(--accent)); border: 0; border-radius: 50%; box-shadow: 0 4px 0 var(--accent-deep); animation: toast-in .25s ease both; transition: transform .18s ease, background-color .18s ease; }
+.scroll-top:hover { background: var(--accent-deep); transform: translateY(-2px); }
+.scroll-top:focus-visible { outline: 3px solid rgba(227,6,19,.3); outline-offset: 2px; }
 .preview-card { padding: 20px; background: var(--ink); color: var(--paper); border: 0; box-shadow: 7px 7px 0 var(--lime); }
 .preview-card .section-title { color: var(--paper); }
 .preview-status { display: inline-flex; align-items: center; gap: 7px; color: var(--lime); font: 500 10px/1 var(--app-font-mono); letter-spacing: .05em; text-transform: uppercase; }
@@ -325,7 +328,7 @@ button:disabled { cursor: not-allowed; }
   position: fixed;
   z-index: 20;
   right: 18px;
-  bottom: 18px;
+  bottom: 78px;
   max-width: calc(100vw - 36px);
   padding: 12px 15px;
   color: var(--paper);
