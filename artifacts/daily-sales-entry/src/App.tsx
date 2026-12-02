@@ -574,14 +574,13 @@ function App() {
                 <div className="feedback-preview" data-testid="text-feedback-preview"><strong>Feedback:</strong> {form.feedback.trim() || 'None'}</div>
               </div>
               <div className="preview-footer">
-                <p className="preview-footer-note">Your report is formatted with bold labels for a clean group chat handoff.</p>
                 <button className="button copy-button" type="button" onClick={copyReport} data-testid="button-copy-report"><Clipboard size={14} /> Copy</button>
               </div>
             </section>
           </div>
         </aside>
       </main>
-      <div className="footer-note">No account. No saved data. Your figures stay in this browser until you clear them.</div>
+      <div className="footer-note" aria-hidden="true" />
 
       {showScrollTop && <button className="scroll-top" type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} data-testid="button-scroll-top"><ArrowUp size={20} /></button>}
       {feedbackMessage && <div className="toast-message" role="status" data-testid="status-feedback">{feedbackMessage}</div>}
