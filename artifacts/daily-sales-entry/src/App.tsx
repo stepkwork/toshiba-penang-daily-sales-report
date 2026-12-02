@@ -241,7 +241,7 @@ function LoginDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
         </div>
         <div className="dialog-actions">
           <button className="button button-secondary" type="button" onClick={onClose}>Cancel</button>
-          <button className="button button-primary login-submit" type="submit" disabled={busy || !password} data-testid="button-admin-login">Log in</button>
+          <button className="button button-primary" type="submit" disabled={busy || !password} data-testid="button-admin-login">Log in</button>
         </div>
       </form>
     </div>
