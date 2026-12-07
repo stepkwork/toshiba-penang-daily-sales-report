@@ -43,6 +43,7 @@ const FALLBACK_CATALOG = groupModels(
 );
 
 const STORE_HISTORY_KEY = 'storeNameHistory';
+const TARGET_HISTORY_KEY = 'targetHistory';
 const SAVED_FORM_KEY = 'savedReportForm';
 const PREVIOUS_SALES_KEY = 'previousSales';
 
@@ -65,9 +66,9 @@ function loadSavedForm(): ReportForm {
   return base;
 }
 
-function loadStoreHistory(): string[] {
+function loadHistory(key: string): string[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORE_HISTORY_KEY) || '[]');
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
     return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
   } catch {
     return [];
@@ -143,14 +144,6 @@ function productsTotal(products: ProductEntries) {
 function toNumber(value: string) {
   const n = Number(value.trim().replace(/,/g, ''));
   return Number.isFinite(n) ? n : 0;
-}
-
-// When MTD is blank, use the last saved MTD plus today's sales.
-function withAutoMtd(form: ReportForm): ReportForm {
-  if (form.mtdSales.trim()) return form;
-  const previous = loadPreviousSales();
-  const total = (previous ? toNumber(previous.mtdSales) : 0) + toNumber(form.todaySales);
-  return { ...form, mtdSales: total.toFixed(2) };
 }
 
 function validateForm(form: ReportForm): ErrorMap {
@@ -392,11 +385,18 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showManager, setShowManager] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [storeHistory, setStoreHistory] = useState<string[]>(loadStoreHistory);
+  const [storeHistory, setStoreHistory] = useState<string[]>(() => loadHistory(STORE_HISTORY_KEY));
+  const [targetHistory, setTargetHistory] = useState<string[]>(() => loadHistory(TARGET_HISTORY_KEY));
+  const [previousMtd, setPreviousMtd] = useState('');
   useEffect(() => {
     const total = productsTotal(form.products);
     setForm((current) => (current.todaySales === total ? current : { ...current, todaySales: total }));
   }, [form.products]);
+  useEffect(() => {
+    const hasValue = previousMtd.trim() || form.todaySales.trim();
+    const mtd = hasValue ? (toNumber(previousMtd) + toNumber(form.todaySales)).toFixed(2) : '';
+    setForm((current) => (current.mtdSales === mtd ? current : { ...current, mtdSales: mtd }));
+  }, [previousMtd, form.todaySales]);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 300);
@@ -456,7 +456,8 @@ function App() {
       flash('No previous sales saved yet.');
       return;
     }
-    setForm((current) => ({ ...current, target: previous.target, mtdSales: previous.mtdSales }));
+    setForm((current) => ({ ...current, target: previous.target }));
+    setPreviousMtd(previous.mtdSales);
     setErrors((current) => {
       const { target, mtdSales, ...rest } = current;
       return rest;
@@ -484,13 +485,14 @@ function App() {
       return next;
     });
   };
-  const rememberStore = (name: string) => {
-    const trimmed = name.trim();
+  const rememberValue = (value: string, history: string[], setHistory: (next: string[]) => void, key: string) => {
+    const trimmed = value.trim();
     if (!trimmed) return;
-    const next = [trimmed, ...storeHistory.filter((s) => s.toLowerCase() !== trimmed.toLowerCase())].slice(0, 50);
-    setStoreHistory(next);
-    try { localStorage.setItem(STORE_HISTORY_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    const next = [trimmed, ...history.filter((s) => s.toLowerCase() !== trimmed.toLowerCase())].slice(0, 50);
+    setHistory(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage unavailable */ }
   };
+  const rememberStore = (name: string) => rememberValue(name, storeHistory, setStoreHistory, STORE_HISTORY_KEY);
   const flash = (message: string) => {
     setFeedbackMessage(message);
     window.setTimeout(() => setFeedbackMessage(''), 2800);
@@ -507,12 +509,12 @@ function App() {
       return;
     }
     rememberStore(form.storeName);
+    rememberValue(form.target, targetHistory, setTargetHistory, TARGET_HISTORY_KEY);
     return true;
   };
   const submitToWhatsApp = () => {
     if (!validateBeforeSubmit()) return;
-    const finalForm = withAutoMtd(form);
-    if (finalForm !== form) setForm(finalForm);
+    const finalForm = form;
     try {
       localStorage.setItem(SAVED_FORM_KEY, JSON.stringify(finalForm));
       localStorage.setItem(PREVIOUS_SALES_KEY, JSON.stringify({ target: finalForm.target, mtdSales: finalForm.mtdSales }));
@@ -523,9 +525,7 @@ function App() {
   };
   const copyReport = async () => {
     if (!validateBeforeSubmit()) return;
-    const finalForm = withAutoMtd(form);
-    if (finalForm !== form) setForm(finalForm);
-    const text = buildReport(finalForm);
+    const text = report;
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(text);
       else throw new Error('Clipboard unavailable');
@@ -536,6 +536,7 @@ function App() {
   };
   const clearAll = () => {
     setForm(initialForm());
+    setPreviousMtd('');
     try { localStorage.removeItem(SAVED_FORM_KEY); } catch { /* storage unavailable */ }
     setShowClearDialog(false);
     setErrors({});
@@ -579,12 +580,13 @@ function App() {
               </div>
               <div className="field">
                 <label htmlFor="target">Target</label>
-                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="target" className={`input${errors.target ? ' input-error' : ''}`} type="text" inputMode="decimal" placeholder="0.00" value={form.target} onChange={(event) => updateField('target', event.target.value)} data-testid="input-target" aria-invalid={Boolean(errors.target)} /></div>
+                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="target" className={`input${errors.target ? ' input-error' : ''}`} type="text" list="target-history" autoComplete="on" inputMode="decimal" placeholder="0.00" value={form.target} onChange={(event) => updateField('target', event.target.value)} data-testid="input-target" aria-invalid={Boolean(errors.target)} /></div>
+                <datalist id="target-history">{targetHistory.map((s) => <option key={s} value={s} />)}</datalist>
                 {errors.target && <span className="field-error" role="alert">{errors.target}</span>}
               </div>
               <div className="field">
                 <label htmlFor="mtd-sales">MTD sales</label>
-                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="mtd-sales" className={`input${errors.mtdSales ? ' input-error' : ''}`} type="text" inputMode="decimal" placeholder="0.00" value={form.mtdSales} onChange={(event) => updateField('mtdSales', event.target.value)} data-testid="input-mtd-sales" aria-invalid={Boolean(errors.mtdSales)} /></div>
+                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="mtd-sales" className={`input${errors.mtdSales ? ' input-error' : ''}`} type="text" readOnly tabIndex={-1} title="Previous MTD plus today's sales" placeholder="0.00" value={form.mtdSales} data-testid="input-mtd-sales" aria-invalid={Boolean(errors.mtdSales)} /></div>
                 {errors.mtdSales && <span className="field-error" role="alert">{errors.mtdSales}</span>}
               </div>
               <div className="field">
