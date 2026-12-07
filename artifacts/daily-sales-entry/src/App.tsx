@@ -60,7 +60,7 @@ function loadSavedForm(): ReportForm {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED_FORM_KEY) || 'null');
     if (saved && typeof saved === 'object') {
-      return { ...base, ...saved, target: '', mtdSales: '', todaySales: '', date: base.date, products: { ...base.products, ...(saved.products || {}) } };
+      return { ...base, ...saved, target: '', mtdSales: '', todaySales: '', date: base.date, products: base.products };
     }
   } catch { /* ignore corrupt data */ }
   return base;
