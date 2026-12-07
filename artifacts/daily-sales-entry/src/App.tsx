@@ -3,7 +3,7 @@ import { ArrowUp, CalendarPlus, Check, Clipboard, ClipboardList, History, KeyRou
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
-type ProductCode = 'FFC' | 'REF' | 'KWH' | 'MOA' | 'SDA' | 'RAC';
+type ProductCode = 'FFC' | 'COMBO' | 'REF' | 'KWH' | 'MOA' | 'SDA' | 'RAC';
 type ProductEntry = { model: string; quantity: string; price: string };
 type ProductEntries = Record<ProductCode, ProductEntry[]>;
 type ErrorMap = Record<string, string>;
@@ -17,7 +17,8 @@ type ReportForm = {
   products: ProductEntries;
 };
 
-const PRODUCT_CODES: ProductCode[] = ['FFC', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
+const PRODUCT_CODES: ProductCode[] = ['FFC', 'COMBO', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
+const codeLabel = (code: ProductCode) => (code === 'COMBO' ? 'FFC Combo' : code);
 const SURVEY_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSecdSQKgvaTo0eVXbMKjrlHJrq5XL78MasoRn-8gIpdz9t-IQ/viewform';
 
 type ModelRecord = { id: number; category: ProductCode; name: string; price?: number | null };
@@ -197,7 +198,7 @@ function buildReport(form: ReportForm) {
   if (!enteredCategories.length) lines.push('(No products entered)');
   enteredCategories.forEach((code, categoryIndex) => {
     if (categoryIndex > 0) lines.push('');
-    lines.push(`*${code}:*`, '');
+    lines.push(`*${codeLabel(code)}:*`, '');
     form.products[code]
       .filter((product) => product.model.trim() && product.quantity.trim())
       .forEach((product) => {
@@ -368,7 +369,7 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
         </form>
         <div className="manager-tabs" role="tablist">
           {PRODUCT_CODES.map((code) => (
-            <button key={code} type="button" role="tab" aria-selected={code === category} className={`manager-tab${code === category ? ' active' : ''}`} onClick={() => { setCategory(code); setEditingId(null); setError(''); }}>{code} <small>{catalog[code].length}</small></button>
+            <button key={code} type="button" role="tab" aria-selected={code === category} className={`manager-tab${code === category ? ' active' : ''}`} onClick={() => { setCategory(code); setEditingId(null); setError(''); }}>{codeLabel(code)} <small>{catalog[code].length}</small></button>
           ))}
         </div>
         <form className="manager-add" onSubmit={add}>
@@ -691,10 +692,10 @@ function App() {
             </div>
             <div className="product-list">
               {PRODUCT_CODES.map((code) => (
-                <section className="category-group" key={code} aria-label={`${code} products`}>
+                <section className="category-group" key={code} aria-label={`${codeLabel(code)} products`}>
                   <div className="category-heading">
                     <div>
-                      <span className="category-code">{code}</span>
+                      <span className="category-code">{codeLabel(code)}</span>
                     </div>
                     <button className="add-product" type="button" onClick={() => addProduct(code)} data-testid={`button-add-${code.toLowerCase()}`}><Plus size={14} /> Add model</button>
                   </div>
@@ -749,7 +750,7 @@ function App() {
                     if (!enteredProducts.length) return null;
                     return (
                       <div className="preview-category" key={code} data-testid={`text-product-preview-${code.toLowerCase()}`}>
-                        <div className="preview-category-title"><strong>{code}</strong></div>
+                        <div className="preview-category-title"><strong>{codeLabel(code)}</strong></div>
                         {enteredProducts.map((product, index) => (
                           <div className="product-preview-line" key={`${code}-${index}`}>
                             <span>{product.model} × {product.quantity}</span>

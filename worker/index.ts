@@ -21,7 +21,7 @@ interface Env {
   ADMIN_PASSWORD?: string;
 }
 
-const CATEGORIES = ['FFC', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
+const CATEGORIES = ['FFC', 'COMBO', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
 const DEFAULT_ADMIN_PASSWORD = 'admin';
 const COOKIE_NAME = 'admin_session';
 const SESSION_SECONDS = 60 * 60 * 12;
