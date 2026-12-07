@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUp, Check, Clipboard, ClipboardList, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, Clipboard, ClipboardList, History, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -44,13 +44,22 @@ const FALLBACK_CATALOG = groupModels(
 
 const STORE_HISTORY_KEY = 'storeNameHistory';
 const SAVED_FORM_KEY = 'savedReportForm';
+const PREVIOUS_SALES_KEY = 'previousSales';
+
+function loadPreviousSales(): { target: string; mtdSales: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREVIOUS_SALES_KEY) || 'null');
+    if (saved && typeof saved.target === 'string' && typeof saved.mtdSales === 'string') return saved;
+  } catch { /* ignore corrupt data */ }
+  return null;
+}
 
 function loadSavedForm(): ReportForm {
   const base = initialForm();
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED_FORM_KEY) || 'null');
     if (saved && typeof saved === 'object') {
-      return { ...base, ...saved, date: base.date, products: { ...base.products, ...(saved.products || {}) } };
+      return { ...base, ...saved, target: '', mtdSales: '', todaySales: '', date: base.date, products: { ...base.products, ...(saved.products || {}) } };
     }
   } catch { /* ignore corrupt data */ }
   return base;
@@ -429,6 +438,19 @@ function App() {
       return next;
     });
   };
+  const recallPreviousSales = () => {
+    const previous = loadPreviousSales();
+    if (!previous) {
+      flash('No previous sales saved yet.');
+      return;
+    }
+    setForm((current) => ({ ...current, target: previous.target, mtdSales: previous.mtdSales }));
+    setErrors((current) => {
+      const { target, mtdSales, ...rest } = current;
+      return rest;
+    });
+    flash('Previous target and MTD sales recalled.');
+  };
   const clearModels = () => {
     setForm((current) => ({ ...current, products: emptyProducts() }));
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith('product-'))));
@@ -477,7 +499,10 @@ function App() {
   };
   const submitToWhatsApp = () => {
     if (!validateBeforeSubmit()) return;
-    try { localStorage.setItem(SAVED_FORM_KEY, JSON.stringify(form)); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem(SAVED_FORM_KEY, JSON.stringify(form));
+      localStorage.setItem(PREVIOUS_SALES_KEY, JSON.stringify({ target: form.target, mtdSales: form.mtdSales }));
+    } catch { /* storage unavailable */ }
     const url = `https://wa.me/?text=${encodeURIComponent(report)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
     flash('Report ready — opening WhatsApp.');
@@ -551,12 +576,15 @@ function App() {
                 {errors.todaySales && <span className="field-error" role="alert">{errors.todaySales}</span>}
               </div>
             </div>
+            <div style={{ marginTop: 14 }}>
+              <button className="button button-secondary" type="button" onClick={recallPreviousSales} data-testid="button-previous-sales"><History size={15} /> Previous Sales</button>
+            </div>
           </section>
 
           <section className="section-card products-card" aria-labelledby="products-title">
             <div className="section-heading"><h2 className="section-title" id="products-title">Product movement</h2><span className="section-index">02 / 03</span></div>
             <p className="products-intro">Only completed rows appear in your summary. Leave a category blank if there was no movement.</p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '14px 0 18px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', margin: '14px 0 18px', paddingBottom: 18, borderBottom: '1px solid currentColor', borderColor: 'rgba(120, 60, 70, 0.25)' }}>
               <button className="button button-quiet" type="button" onClick={clearModels} data-testid="button-clear-models"><RotateCcw size={15} /> Clear all model</button>
             </div>
             <div className="product-list">
