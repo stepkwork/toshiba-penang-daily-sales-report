@@ -564,6 +564,10 @@ function App() {
 
       <main className="main-grid">
         <div className="form-column">
+          <div style={{ textAlign: 'center', marginBottom: 16 }}>
+            <button className="button button-secondary" type="button" onClick={() => window.location.reload()} data-testid="button-refresh"><RotateCcw size={15} /> Refresh</button>
+            <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.75 }}>Please refresh to fill in new report</p>
+          </div>
           <section className="section-card form-card" aria-labelledby="details-title">
             <div className="section-heading"><h2 className="section-title" id="details-title">Report details</h2><span className="section-index">01 / 03</span></div>
             <div className="field-grid">
