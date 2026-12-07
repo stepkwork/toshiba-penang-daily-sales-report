@@ -111,21 +111,21 @@ button:disabled { cursor: not-allowed; }
   .topbar-actions > .button { width: 38px; padding: 0; }
   .admin-label { display: none; }
 }
-.model-manager { width: min(100%, 520px); max-height: 88vh; display: flex; flex-direction: column; padding-top: 28px; }
-.manager-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
-.manager-tab { padding: 7px 10px; color: var(--ink-soft); background: transparent; border: 1px solid var(--line); border-radius: 8px; font: 700 11px/1 var(--app-font-mono); cursor: pointer; }
-.manager-tab small { opacity: .6; font-size: 10px; }
+.model-manager { width: min(100%, 520px); max-height: 92vh; display: flex; flex-direction: column; padding-top: 24px; overflow-y: auto; }
+.manager-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.manager-tab { padding: 5px 8px; color: var(--ink-soft); background: transparent; border: 1px solid var(--line); border-radius: 8px; font: 700 10px/1 var(--app-font-mono); cursor: pointer; }
+.manager-tab small { opacity: .6; font-size: 9px; }
 .manager-tab.active { color: var(--paper); background: var(--ink); border-color: var(--ink); }
-.manager-pin { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.manager-pin label { color: var(--ink-soft); font: 700 11px/1 var(--app-font-mono); text-transform: uppercase; letter-spacing: .04em; }
-.manager-pin-row { display: flex; gap: 8px; }
-.manager-pin-row .input { flex: 1; min-width: 0; }
-.manager-pin-row .button { min-height: 47px; white-space: nowrap; }
-.manager-pin-message { color: var(--ink-soft); font-size: 12px; }
-.manager-add { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.manager-add .input { flex: none; width: 100%; min-width: 0; }
-.manager-add .button { min-height: 47px; width: 100%; justify-content: center; }
-.manager-list { margin: 10px 0 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--line); }
+.manager-pin { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.manager-pin label { color: var(--ink-soft); font: 700 10px/1 var(--app-font-mono); text-transform: uppercase; letter-spacing: .04em; }
+.manager-pin-row { display: flex; gap: 6px; }
+.manager-pin-row .input { flex: 1; min-width: 0; height: 36px; font-size: 13px; }
+.manager-pin-row .button { min-height: 36px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+.manager-pin-message { color: var(--ink-soft); font-size: 11px; }
+.manager-add { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.manager-add .input { flex: none; width: 100%; min-width: 0; height: 36px; font-size: 13px; }
+.manager-add .button { min-height: 36px; width: 100%; justify-content: center; font-size: 13px; }
+.manager-list { margin: 6px 0 0; padding: 0; overflow-y: auto; min-height: 240px; flex: 1 1 auto; list-style: none; border-top: 1px solid var(--line); }
 .manager-list li { display: flex; align-items: center; gap: 4px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
 .manager-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .manager-list li .input { flex: 1; min-width: 0; height: 38px; }
