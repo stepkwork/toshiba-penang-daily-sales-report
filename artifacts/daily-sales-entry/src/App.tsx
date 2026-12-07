@@ -211,6 +211,48 @@ function buildReport(form: ReportForm) {
   return lines.join('\n');
 }
 
+function ModelCombobox({ id, testId, value, models, invalid, onSelect }: { id: string; testId: string; value: string; models: string[]; invalid: boolean; onSelect: (model: string) => void }) {
+  const [query, setQuery] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const text = query ?? value;
+  const needle = (query ?? '').trim().toLowerCase();
+  const matches = needle ? models.filter((model) => model.toLowerCase().includes(needle)) : models;
+  const choose = (model: string) => { onSelect(model); setQuery(null); setOpen(false); };
+
+  return (
+    <div className="combo">
+      <input
+        id={id}
+        className={`select${invalid ? ' input-error' : ''}`}
+        type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-autocomplete="list"
+        autoComplete="off"
+        placeholder="-- Select model --"
+        value={text}
+        onFocus={(event) => { setOpen(true); event.currentTarget.select(); }}
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+        onBlur={() => { setOpen(false); setQuery(null); }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') { event.preventDefault(); if (matches.length) choose(matches[0]); }
+          if (event.key === 'Escape') { setOpen(false); setQuery(null); }
+        }}
+        data-testid={testId}
+        aria-invalid={invalid}
+      />
+      {open && (
+        <ul className="combo-list" role="listbox">
+          {matches.length === 0 && <li className="combo-empty">No matching model</li>}
+          {matches.map((model) => (
+            <li key={model} role="option" aria-selected={model === value} className={model === value ? 'selected' : undefined} onMouseDown={(event) => { event.preventDefault(); choose(model); }}>{model}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ProductRow({
   code,
   index,
@@ -240,10 +282,7 @@ function ProductRow({
       <div className="product-fields">
         <div className="field">
           <label htmlFor={`model-${code}-${index}`}>Model</label>
-          <select id={`model-${code}-${index}`} className={`select${errorFor('model') ? ' input-error' : ''}`} value={entry.model} onChange={(event) => onChange('model', event.target.value)} data-testid={`select-model-${code.toLowerCase()}-${index}`} aria-invalid={Boolean(errorFor('model'))}>
-            <option value="">-- Select model --</option>
-            {models.map((model) => <option key={model} value={model}>{model}</option>)}
-          </select>
+          <ModelCombobox id={`model-${code}-${index}`} testId={`select-model-${code.toLowerCase()}-${index}`} value={entry.model} models={models} invalid={Boolean(errorFor('model'))} onSelect={(model) => onChange('model', model)} />
           {errorFor('model') && <span className="field-error" role="alert">{errorFor('model')}</span>}
         </div>
         <div className="field">
