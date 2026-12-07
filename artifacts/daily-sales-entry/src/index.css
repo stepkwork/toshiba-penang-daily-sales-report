@@ -124,6 +124,7 @@ button:disabled { cursor: not-allowed; }
 .manager-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .manager-list li .input { flex: 1; min-width: 0; height: 38px; }
 .manager-list .button-quiet { min-height: 34px; padding: 0 8px; }
+.manager-list li > span.manager-price { flex: 0 0 auto; color: var(--ink-soft); font: 700 11px/1 var(--app-font-mono); padding-right: 4px; }
 .manager-empty { color: var(--ink-soft); font-style: italic; }
 .main-grid {
   display: grid;

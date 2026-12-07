@@ -56,6 +56,10 @@ function ensureSchema(db: D1Database) {
       db.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'),
     ]);
     const seeded = await db.prepare("SELECT value FROM meta WHERE key = 'seeded'").first();
+    // Adds the price column to databases created before prices existed.
+    await db.prepare('ALTER TABLE models ADD COLUMN price REAL').run().catch((error) => {
+      if (!/duplicate column/i.test(String(error?.message ?? error))) throw error;
+    });
     if (seeded) return;
     await db.batch([
       db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('seeded', '1')"),
@@ -125,7 +129,14 @@ function validateModel(body: Record<string, unknown> | null) {
   if (!CATEGORIES.includes(category)) return { error: 'Invalid category.' };
   if (!name) return { error: 'Model name is required.' };
   if (name.length > MAX_NAME_LENGTH) return { error: `Model name must be ${MAX_NAME_LENGTH} characters or fewer.` };
-  return { category, name };
+  const rawPrice = body?.price;
+  let price: number | null = null;
+  if (rawPrice !== undefined && rawPrice !== null && String(rawPrice).trim() !== '') {
+    price = Number(String(rawPrice).replace(/,/g, ''));
+    if (!Number.isFinite(price) || price < 0 || price > 10_000_000) return { error: 'Enter a valid price.' };
+    price = Math.round(price * 100) / 100;
+  }
+  return { category, name, price, hasPrice: body !== null && 'price' in body };
 }
 
 function isUniqueError(error: unknown) {
@@ -155,7 +166,7 @@ async function handleApi(request: Request, env: Env, url: URL) {
   await ensureSchema(env.DB);
 
   if (pathname === '/api/models' && method === 'GET') {
-    const { results } = await env.DB.prepare('SELECT id, category, name FROM models ORDER BY category, id').all();
+    const { results } = await env.DB.prepare('SELECT id, category, name, price FROM models ORDER BY category, id').all();
     return json({ models: results });
   }
 
@@ -174,14 +185,17 @@ async function handleApi(request: Request, env: Env, url: URL) {
     if ('error' in model) return json({ error: model.error }, 400);
 
     if (method === 'POST') {
-      const result = await env.DB.prepare('INSERT INTO models (category, name) VALUES (?, ?)').bind(model.category, model.name).run();
-      return json({ model: { id: result.meta.last_row_id, ...model } }, 201);
+      const result = await env.DB.prepare('INSERT INTO models (category, name, price) VALUES (?, ?, ?)').bind(model.category, model.name, model.price).run();
+      return json({ model: { id: result.meta.last_row_id, category: model.category, name: model.name, price: model.price } }, 201);
     }
 
     const id = Number(modelMatch![1]);
-    const result = await env.DB.prepare('UPDATE models SET category = ?, name = ? WHERE id = ?').bind(model.category, model.name, id).run();
+    // Price is only changed when the request includes it, so renames never wipe a saved price.
+    const result = model.hasPrice
+      ? await env.DB.prepare('UPDATE models SET category = ?, name = ?, price = ? WHERE id = ?').bind(model.category, model.name, model.price, id).run()
+      : await env.DB.prepare('UPDATE models SET category = ?, name = ? WHERE id = ?').bind(model.category, model.name, id).run();
     if (!result.meta.changes) return json({ error: 'Model not found.' }, 404);
-    return json({ model: { id, ...model } });
+    return json({ model: { id, category: model.category, name: model.name } });
   } catch (error) {
     if (isUniqueError(error)) return json({ error: 'That model already exists in this category.' }, 409);
     throw error;

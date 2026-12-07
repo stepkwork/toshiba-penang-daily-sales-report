@@ -20,7 +20,7 @@ type ReportForm = {
 const PRODUCT_CODES: ProductCode[] = ['FFC', 'REF', 'KWH', 'MOA', 'SDA', 'RAC'];
 const SURVEY_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSecdSQKgvaTo0eVXbMKjrlHJrq5XL78MasoRn-8gIpdz9t-IQ/viewform';
 
-type ModelRecord = { id: number; category: ProductCode; name: string };
+type ModelRecord = { id: number; category: ProductCode; name: string; price?: number | null };
 type ModelCatalog = Record<ProductCode, ModelRecord[]>;
 
 function groupModels(models: Array<Omit<ModelRecord, 'id'> & { id?: number }>): ModelCatalog {
@@ -146,7 +146,7 @@ function toNumber(value: string) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function validateForm(form: ReportForm): ErrorMap {
+function validateForm(form: ReportForm, hasModelPrice: (code: ProductCode, model: string) => boolean = () => false): ErrorMap {
   const errors: ErrorMap = {};
   const requiredFields: Array<[keyof Omit<ReportForm, 'products'>, string]> = [
     ['storeName', 'Enter a store name.'],
@@ -173,6 +173,7 @@ function validateForm(form: ReportForm): ErrorMap {
       if (!entry.model.trim()) errors[productErrorKey(code, index, 'model')] = 'Select a model.';
       if (!entry.quantity.trim()) errors[productErrorKey(code, index, 'quantity')] = 'Enter a quantity.';
       else if (!isQuantity(entry.quantity.trim())) errors[productErrorKey(code, index, 'quantity')] = 'Use a whole number greater than 0.';
+      if (hasModelPrice(code, entry.model)) return;
       if (!entry.price.trim()) errors[productErrorKey(code, index, 'price')] = 'Enter a price.';
       else if (!isMoney(entry.price.trim())) errors[productErrorKey(code, index, 'price')] = 'Enter a valid numeric price.';
     });
@@ -215,6 +216,7 @@ function ProductRow({
   entry,
   errors,
   models,
+  autoPrice,
   canRemove,
   onChange,
   onRemove,
@@ -224,6 +226,7 @@ function ProductRow({
   entry: ProductEntry;
   errors: ErrorMap;
   models: string[];
+  autoPrice: boolean;
   canRemove: boolean;
   onChange: (field: keyof ProductEntry, value: string) => void;
   onRemove: () => void;
@@ -251,7 +254,7 @@ function ProductRow({
           <label htmlFor={`price-${code}-${index}`}>Price</label>
           <div className="input-wrap">
             <span className="currency" aria-hidden="true">RM</span>
-            <input id={`price-${code}-${index}`} className={`input${errorFor('price') ? ' input-error' : ''}`} type="text" inputMode="decimal" placeholder="0.00" value={entry.price} onChange={(event) => onChange('price', event.target.value)} data-testid={`input-price-${code.toLowerCase()}-${index}`} aria-invalid={Boolean(errorFor('price'))} />
+            <input id={`price-${code}-${index}`} className={`input${errorFor('price') ? ' input-error' : ''}`} type="text" inputMode="decimal" placeholder="0.00" readOnly={autoPrice} tabIndex={autoPrice ? -1 : 0} title={autoPrice ? 'Set by admin: model price x Qty' : undefined} value={entry.price} onChange={(event) => onChange('price', event.target.value)} data-testid={`input-price-${code.toLowerCase()}-${index}`} aria-invalid={Boolean(errorFor('price'))} />
           </div>
           {errorFor('price') && <span className="field-error" role="alert">{errorFor('price')}</span>}
         </div>
@@ -302,8 +305,10 @@ function LoginDialog({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
 function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog: ModelCatalog; onClose: () => void; onChanged: () => Promise<void>; onUnauthorized: () => void }) {
   const [category, setCategory] = useState<ProductCode>('FFC');
   const [newName, setNewName] = useState('');
+  const [newPrice, setNewPrice] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
+  const [editPrice, setEditPrice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -326,10 +331,13 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
 
   const add = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (await run(() => api('/api/models', 'POST', { category, name: newName }))) setNewName('');
+    if (await run(() => api('/api/models', 'POST', { category, name: newName, price: newPrice }))) {
+      setNewName('');
+      setNewPrice('');
+    }
   };
   const saveEdit = async (model: ModelRecord) => {
-    if (await run(() => api(`/api/models/${model.id}`, 'PUT', { category: model.category, name: editName }))) setEditingId(null);
+    if (await run(() => api(`/api/models/${model.id}`, 'PUT', { category: model.category, name: editName, price: editPrice }))) setEditingId(null);
   };
   const remove = (model: ModelRecord) => {
     if (window.confirm(`Delete ${model.name}?`)) void run(() => api(`/api/models/${model.id}`, 'DELETE'));
@@ -347,6 +355,7 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
         </div>
         <form className="manager-add" onSubmit={add}>
           <input className="input" type="text" placeholder={`New ${category} model`} maxLength={80} value={newName} onChange={(event) => setNewName(event.target.value)} data-testid="input-new-model" />
+          <input className="input" type="text" inputMode="decimal" placeholder="Price (RM)" style={{ maxWidth: 110 }} value={newPrice} onChange={(event) => setNewPrice(event.target.value)} data-testid="input-new-model-price" />
           <button className="button button-primary" type="submit" disabled={busy || !newName.trim()} data-testid="button-add-model"><Plus size={14} /> Add</button>
         </form>
         {error && <span className="field-error" role="alert">{error}</span>}
@@ -356,13 +365,15 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
               {editingId === model.id ? (
                 <>
                   <input className="input" type="text" maxLength={80} autoFocus value={editName} onChange={(event) => setEditName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void saveEdit(model); if (event.key === 'Escape') setEditingId(null); }} />
+                  <input className="input" type="text" inputMode="decimal" placeholder="Price (RM)" style={{ maxWidth: 100 }} value={editPrice} onChange={(event) => setEditPrice(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void saveEdit(model); if (event.key === 'Escape') setEditingId(null); }} />
                   <button className="button button-quiet" type="button" aria-label="Save" disabled={busy || !editName.trim()} onClick={() => void saveEdit(model)}><Check size={15} /></button>
                   <button className="button button-quiet" type="button" aria-label="Cancel" onClick={() => setEditingId(null)}><X size={15} /></button>
                 </>
               ) : (
                 <>
                   <span>{model.name}</span>
-                  <button className="button button-quiet" type="button" aria-label={`Edit ${model.name}`} disabled={busy} onClick={() => { setEditingId(model.id); setEditName(model.name); }}><Pencil size={14} /></button>
+                  <span className="manager-price">{typeof model.price === 'number' ? formatRM(String(model.price)) : 'No price'}</span>
+                  <button className="button button-quiet" type="button" aria-label={`Edit ${model.name}`} disabled={busy} onClick={() => { setEditingId(model.id); setEditName(model.name); setEditPrice(typeof model.price === 'number' ? String(model.price) : ''); }}><Pencil size={14} /></button>
                   <button className="button button-quiet" type="button" aria-label={`Delete ${model.name}`} disabled={busy} onClick={() => remove(model)}><Trash2 size={14} /></button>
                 </>
               )}
@@ -388,6 +399,29 @@ function App() {
   const [storeHistory, setStoreHistory] = useState<string[]>(() => loadHistory(STORE_HISTORY_KEY));
   const [targetHistory, setTargetHistory] = useState<string[]>(() => loadHistory(TARGET_HISTORY_KEY));
   const [previousMtd, setPreviousMtd] = useState('');
+  const modelPrice = useCallback((code: ProductCode, model: string) => {
+    const price = catalog[code].find((record) => record.name === model)?.price;
+    return typeof price === 'number' ? price : null;
+  }, [catalog]);
+  // Rows whose model has an admin-set price get Price = unit price x Qty automatically.
+  useEffect(() => {
+    setForm((current) => {
+      let changed = false;
+      const products = { ...current.products };
+      PRODUCT_CODES.forEach((code) => {
+        products[code] = current.products[code].map((entry) => {
+          const unit = modelPrice(code, entry.model);
+          if (unit === null) return entry;
+          const qty = entry.quantity.trim();
+          const price = isQuantity(qty) ? (Math.round(unit * Number(qty) * 100) / 100).toFixed(2) : '';
+          if (price === entry.price) return entry;
+          changed = true;
+          return { ...entry, price };
+        });
+      });
+      return changed ? { ...current, products } : current;
+    });
+  }, [form.products, modelPrice]);
   useEffect(() => {
     const total = productsTotal(form.products);
     setForm((current) => (current.todaySales === total ? current : { ...current, todaySales: total }));
@@ -509,7 +543,7 @@ function App() {
     window.setTimeout(() => setFeedbackMessage(''), 2800);
   };
   const validateBeforeSubmit = () => {
-    const nextErrors = validateForm(form);
+    const nextErrors = validateForm(form, (code, model) => modelPrice(code, model) !== null);
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0];
     if (firstError) {
@@ -639,6 +673,7 @@ function App() {
                       entry={entry}
                       errors={errors}
                       models={catalog[code].map((model) => model.name)}
+                      autoPrice={modelPrice(code, entry.model) !== null}
                       canRemove={form.products[code].length > 1}
                       onChange={(field, value) => updateProduct(code, index, field, value)}
                       onRemove={() => removeProduct(code, index)}
