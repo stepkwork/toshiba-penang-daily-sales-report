@@ -45,10 +45,10 @@ export default function LoginGate({ children }: { children: ReactNode }) {
       <div className="gate-ring gate-ring-1" aria-hidden="true" />
       <div className="gate-ring gate-ring-2" aria-hidden="true" />
       <div className="gate-content">
-        <span className="gate-chip"><i /> Comfortable Air Matters</span>
+        <span className="gate-chip"><i /> Details Matter</span>
         {step === 'welcome' ? (
           <>
-            <h1 className="gate-title">Penang Daily<br />Sales Report</h1>
+            <h1 className="gate-title">Promoter Daily<br />Sales Report</h1>
             <p className="gate-sub">Log your store's sales, products and targets, then share the report in one tap.</p>
             <button className="gate-enter" type="button" onClick={() => setStep('pin')} data-testid="button-gate-enter">Enter</button>
           </>

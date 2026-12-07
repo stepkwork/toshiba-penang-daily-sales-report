@@ -660,8 +660,8 @@ function App() {
               </div>
             </div>
             <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
-              <button className="button button-secondary" style={{ flex: 1, justifyContent: 'center' }} type="button" onClick={recallPreviousSales} data-testid="button-previous-sales"><History size={15} /> Previous Sales</button>
-              <button className="button button-secondary" style={{ flex: 1, justifyContent: 'center' }} type="button" onClick={editMtd} data-testid="button-edit-mtd"><Pencil size={14} /> Edit MTD</button>
+              <button className="button button-secondary" style={{ flex: '1.4 1 0', justifyContent: 'center', whiteSpace: 'nowrap', padding: '0 10px' }} type="button" onClick={recallPreviousSales} data-testid="button-previous-sales"><History size={15} /> Previous Sales</button>
+              <button className="button button-secondary" style={{ flex: '1 1 0', justifyContent: 'center', whiteSpace: 'nowrap', padding: '0 10px' }} type="button" onClick={editMtd} data-testid="button-edit-mtd"><Pencil size={14} /> Edit MTD</button>
             </div>
           </section>
 
