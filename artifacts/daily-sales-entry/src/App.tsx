@@ -42,6 +42,29 @@ const FALLBACK_CATALOG = groupModels(
   }),
 );
 
+const STORE_HISTORY_KEY = 'storeNameHistory';
+const SAVED_FORM_KEY = 'savedReportForm';
+
+function loadSavedForm(): ReportForm {
+  const base = initialForm();
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_FORM_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      return { ...base, ...saved, date: base.date, products: { ...base.products, ...(saved.products || {}) } };
+    }
+  } catch { /* ignore corrupt data */ }
+  return base;
+}
+
+function loadStoreHistory(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORE_HISTORY_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
@@ -95,6 +118,19 @@ function productErrorKey(code: ProductCode, index: number, field: keyof ProductE
   return `product-${code}-${index}-${field}`;
 }
 
+function productsTotal(products: ProductEntries) {
+  let cents = 0;
+  let any = false;
+  PRODUCT_CODES.forEach((code) => products[code].forEach((entry) => {
+    const price = entry.price.trim().replace(/,/g, '');
+    if (price && isMoney(entry.price.trim())) {
+      cents += Math.round(Number(price) * 100);
+      any = true;
+    }
+  }));
+  return any ? (cents / 100).toFixed(2) : '';
+}
+
 function validateForm(form: ReportForm): ErrorMap {
   const errors: ErrorMap = {};
   const requiredFields: Array<[keyof Omit<ReportForm, 'products'>, string]> = [
@@ -102,7 +138,7 @@ function validateForm(form: ReportForm): ErrorMap {
     ['date', 'Select a report date.'],
     ['target', 'Enter a target amount.'],
     ['mtdSales', 'Enter the MTD sales amount.'],
-    ['todaySales', "Enter today's sales amount."],
+    ['todaySales', "Add product prices to calculate today's sales."],
   ];
 
   requiredFields.forEach(([field, message]) => {
@@ -326,7 +362,7 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
 }
 
 function App() {
-  const [form, setForm] = useState<ReportForm>(initialForm);
+  const [form, setForm] = useState<ReportForm>(loadSavedForm);
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [errors, setErrors] = useState<ErrorMap>({});
@@ -335,6 +371,11 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showManager, setShowManager] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [storeHistory, setStoreHistory] = useState<string[]>(loadStoreHistory);
+  useEffect(() => {
+    const total = productsTotal(form.products);
+    setForm((current) => (current.todaySales === total ? current : { ...current, todaySales: total }));
+  }, [form.products]);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 300);
@@ -388,6 +429,10 @@ function App() {
       return next;
     });
   };
+  const clearModels = () => {
+    setForm((current) => ({ ...current, products: emptyProducts() }));
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith('product-'))));
+  };
   const addProduct = (code: ProductCode) => {
     setForm((current) => ({
       ...current,
@@ -405,6 +450,13 @@ function App() {
       return next;
     });
   };
+  const rememberStore = (name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const next = [trimmed, ...storeHistory.filter((s) => s.toLowerCase() !== trimmed.toLowerCase())].slice(0, 50);
+    setStoreHistory(next);
+    try { localStorage.setItem(STORE_HISTORY_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  };
   const flash = (message: string) => {
     setFeedbackMessage(message);
     window.setTimeout(() => setFeedbackMessage(''), 2800);
@@ -420,10 +472,12 @@ function App() {
       document.getElementById(targetId)?.focus();
       return;
     }
+    rememberStore(form.storeName);
     return true;
   };
   const submitToWhatsApp = () => {
     if (!validateBeforeSubmit()) return;
+    try { localStorage.setItem(SAVED_FORM_KEY, JSON.stringify(form)); } catch { /* storage unavailable */ }
     const url = `https://wa.me/?text=${encodeURIComponent(report)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
     flash('Report ready — opening WhatsApp.');
@@ -440,6 +494,7 @@ function App() {
   };
   const clearAll = () => {
     setForm(initialForm());
+    try { localStorage.removeItem(SAVED_FORM_KEY); } catch { /* storage unavailable */ }
     setShowClearDialog(false);
     setErrors({});
     flash('Entry cleared. Date reset to today.');
@@ -471,7 +526,8 @@ function App() {
             <div className="field-grid">
               <div className="field">
                 <label htmlFor="store-name">Store name</label>
-                <input id="store-name" className={`input${errors.storeName ? ' input-error' : ''}`} type="text" placeholder="e.g. Wah Lee Tanjung Tokong" value={form.storeName} onChange={(event) => updateField('storeName', event.target.value)} data-testid="input-store-name" aria-invalid={Boolean(errors.storeName)} />
+                <input id="store-name" className={`input${errors.storeName ? ' input-error' : ''}`} type="text" list="store-name-history" autoComplete="on" placeholder="e.g. Wah Lee Tanjung Tokong" value={form.storeName} onChange={(event) => updateField('storeName', event.target.value)} data-testid="input-store-name" aria-invalid={Boolean(errors.storeName)} />
+                <datalist id="store-name-history">{storeHistory.map((s) => <option key={s} value={s} />)}</datalist>
                 {errors.storeName && <span className="field-error" role="alert" data-testid="error-store-name">{errors.storeName}</span>}
               </div>
               <div className="field">
@@ -491,7 +547,7 @@ function App() {
               </div>
               <div className="field">
                 <label htmlFor="today-sales">Today's sales</label>
-                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="today-sales" className={`input${errors.todaySales ? ' input-error' : ''}`} type="text" inputMode="decimal" placeholder="0.00" value={form.todaySales} onChange={(event) => updateField('todaySales', event.target.value)} data-testid="input-today-sales" aria-invalid={Boolean(errors.todaySales)} /></div>
+                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="today-sales" className={`input${errors.todaySales ? ' input-error' : ''}`} type="text" readOnly tabIndex={-1} title="Calculated automatically from the product prices below" placeholder="0.00" value={form.todaySales} data-testid="input-today-sales" aria-invalid={Boolean(errors.todaySales)} /></div>
                 {errors.todaySales && <span className="field-error" role="alert">{errors.todaySales}</span>}
               </div>
             </div>
@@ -500,6 +556,7 @@ function App() {
           <section className="section-card products-card" aria-labelledby="products-title">
             <div className="section-heading"><h2 className="section-title" id="products-title">Product movement</h2><span className="section-index">02 / 03</span></div>
             <p className="products-intro">Only completed rows appear in your summary. Leave a category blank if there was no movement.</p>
+            <button className="button button-quiet" type="button" onClick={clearModels} data-testid="button-clear-models"><RotateCcw size={15} /> Clear Model</button>
             <div className="product-list">
               {PRODUCT_CODES.map((code) => (
                 <section className="category-group" key={code} aria-label={`${code} products`}>
