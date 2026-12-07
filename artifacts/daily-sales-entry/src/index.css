@@ -392,9 +392,9 @@ input[type="date"].input::-webkit-datetime-edit { padding: 0; line-height: norma
 /* Login gate */
 .gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; color: #fff; background: radial-gradient(ellipse at 50% 120%, #1a0204 0%, #3a0709 45%, #5a0d10 100%); font-family: var(--app-font-sans); }
 .gate-glow { position: absolute; left: 50%; top: -55%; width: 190vmax; height: 190vmax; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, #1a0204 56%, #7a1215 61%, #c42a2a 63%, rgba(196,42,42,0) 70%); box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 18px 6px rgba(255,255,255,.75), 0 0 70px 24px rgba(255,90,80,.55), inset 0 0 40px rgba(255,255,255,.35); opacity: .95; }
-.gate-ring { position: absolute; left: 50%; top: 50%; border: 2px solid rgba(255,150,140,.85); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 14px rgba(255,110,100,.45); }
+.gate-ring { position: absolute; left: 50%; top: 50%; border: 1px solid rgba(255,120,110,.3); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .gate-ring-1 { width: 86vmin; height: 86vmin; }
-.gate-ring-2 { width: 64vmin; height: 64vmin; border-color: rgba(255,150,140,.6); }
+.gate-ring-2 { width: 64vmin; height: 64vmin; border-color: rgba(255,120,110,.2); }
 .gate-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: min(92vw, 560px); padding: 24px; text-align: center; }
 .gate-chip { display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; backdrop-filter: blur(6px); }
 .gate-chip i { width: 7px; height: 7px; background: #fff; border-radius: 50%; }
