@@ -101,6 +101,18 @@ async function createSessionCookie(env: Env) {
   return `${COOKIE_NAME}=${expires}.${signature}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_SECONDS}`;
 }
 
+const DEFAULT_PIN = '0000';
+
+async function hashPin(pin: string) {
+  return toHex(await hmac('pin-hash', pin));
+}
+
+async function pinMatches(env: Env, candidate: string) {
+  const row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'pin_hash'").first<{ value: string }>();
+  const expected = row?.value ?? (await hashPin(DEFAULT_PIN));
+  return bytesEqual(encoder.encode(await hashPin(candidate)), encoder.encode(expected));
+}
+
 const clearedCookie = `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
 
 async function isAdmin(request: Request, env: Env) {
@@ -165,6 +177,20 @@ async function handleApi(request: Request, env: Env, url: URL) {
 
   await ensureSchema(env.DB);
 
+  if (pathname === '/api/pin/verify' && method === 'POST') {
+    const body = await readBody(request);
+    const pin = typeof body?.pin === 'string' ? body.pin : '';
+    return json({ ok: pin.length > 0 && (await pinMatches(env, pin)) });
+  }
+
+  if (pathname === '/api/admin/pin' && method === 'PUT') {
+    if (!(await isAdmin(request, env))) return json({ error: 'Admin login required.' }, 401);
+    const body = await readBody(request);
+    const pin = typeof body?.pin === 'string' ? body.pin : '';
+    if (!/^\d{4}$/.test(pin)) return json({ error: 'PIN must be exactly 4 digits.' }, 400);
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('pin_hash', ?)").bind(await hashPin(pin)).run();
+    return json({ ok: true });
+  }
   if (pathname === '/api/models' && method === 'GET') {
     const { results } = await env.DB.prepare('SELECT id, category, name, price FROM models ORDER BY category, id').all();
     return json({ models: results });

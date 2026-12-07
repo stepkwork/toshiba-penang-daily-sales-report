@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const PIN = '0000';
+const PIN_LENGTH = 4;
 const UNLOCK_KEY = 'appUnlocked';
-const PIN_LENGTH = PIN.length;
+
+async function verifyPin(pin: string) {
+  try {
+    const response = await fetch('/api/pin/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    if (!response.ok) throw new Error('verify failed');
+    return Boolean(((await response.json()) as { ok?: boolean }).ok);
+  } catch {
+    // Local dev without the Worker falls back to the default PIN.
+    if (import.meta.env.DEV) return pin === '0000';
+    return false;
+  }
+}
 
 function isUnlocked() {
   try {
@@ -30,13 +45,15 @@ export default function LoginGate({ children }: { children: ReactNode }) {
     setFailed(false);
     setValue(next);
     if (next.length < PIN_LENGTH) return;
-    if (next === PIN) {
-      try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch { /* storage unavailable */ }
-      setUnlocked(true);
-    } else {
-      setFailed(true);
-      window.setTimeout(() => setValue(''), 450);
-    }
+    void verifyPin(next).then((ok) => {
+      if (ok) {
+        try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch { /* storage unavailable */ }
+        setUnlocked(true);
+      } else {
+        setFailed(true);
+        window.setTimeout(() => setValue(''), 450);
+      }
+    });
   };
 
   return (

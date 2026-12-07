@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUp, CalendarPlus, Check, Clipboard, ClipboardList, History, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
+import { ArrowUp, CalendarPlus, Check, Clipboard, ClipboardList, History, KeyRound, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -306,6 +306,8 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
   const [category, setCategory] = useState<ProductCode>('FFC');
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [pinMessage, setPinMessage] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
@@ -329,6 +331,14 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
     }
   };
 
+  const changePin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPinMessage('');
+    if (await run(() => api('/api/admin/pin', 'PUT', { pin: newPin }))) {
+      setNewPin('');
+      setPinMessage('Login PIN changed.');
+    }
+  };
   const add = async (event: React.FormEvent) => {
     event.preventDefault();
     if (await run(() => api('/api/models', 'POST', { category, name: newName, price: newPrice }))) {
@@ -348,6 +358,14 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
       <div className="clear-dialog model-manager" role="dialog" aria-modal="true" aria-labelledby="model-manager-title">
         <button className="button button-quiet" type="button" aria-label="Close model manager" onClick={onClose} style={{ position: 'absolute', top: 10, right: 10 }}><X size={17} /></button>
         <h2 id="model-manager-title">Manage models</h2>
+        <form className="manager-pin" onSubmit={changePin}>
+          <label htmlFor="new-pin">Login PIN</label>
+          <div className="manager-pin-row">
+            <input id="new-pin" className="input" type="text" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="New 4-digit PIN" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, '').slice(0, 4))} data-testid="input-new-pin" />
+            <button className="button button-secondary" type="submit" disabled={busy || newPin.length !== 4} data-testid="button-change-pin"><KeyRound size={14} /> Change PIN</button>
+          </div>
+          {pinMessage && <span className="manager-pin-message" role="status">{pinMessage}</span>}
+        </form>
         <div className="manager-tabs" role="tablist">
           {PRODUCT_CODES.map((code) => (
             <button key={code} type="button" role="tab" aria-selected={code === category} className={`manager-tab${code === category ? ' active' : ''}`} onClick={() => { setCategory(code); setEditingId(null); setError(''); }}>{code} <small>{catalog[code].length}</small></button>
