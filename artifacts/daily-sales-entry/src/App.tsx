@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUp, Check, Clipboard, ClipboardList, History, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
+import { ArrowUp, CalendarPlus, Check, Clipboard, ClipboardList, History, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -389,6 +389,7 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
 function App() {
   const [form, setForm] = useState<ReportForm>(loadSavedForm);
   const [showClearDialog, setShowClearDialog] = useState(false);
+  const [showNewMonthDialog, setShowNewMonthDialog] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [errors, setErrors] = useState<ErrorMap>({});
   const [catalog, setCatalog] = useState<ModelCatalog>(FALLBACK_CATALOG);
@@ -579,6 +580,17 @@ function App() {
       flash('Copy is unavailable here — use Generate WhatsApp report instead.');
     }
   };
+  const startNewMonth = () => {
+    setForm((current) => ({ ...initialForm(), storeName: current.storeName, date: current.date }));
+    setPreviousMtd('');
+    setErrors({});
+    try {
+      localStorage.removeItem(SAVED_FORM_KEY);
+      localStorage.removeItem(PREVIOUS_SALES_KEY);
+    } catch { /* storage unavailable */ }
+    setShowNewMonthDialog(false);
+    flash('Sales record reset for the new month.');
+  };
   const clearAll = () => {
     setForm(initialForm());
     setPreviousMtd('');
@@ -624,7 +636,10 @@ function App() {
               </div>
               <div className="field">
                 <label htmlFor="report-date">Report date</label>
-                <input id="report-date" className={`input${errors.date ? ' input-error' : ''}`} type="date" value={form.date} onChange={(event) => updateField('date', event.target.value)} data-testid="input-report-date" aria-invalid={Boolean(errors.date)} />
+                <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
+                  <input id="report-date" className={`input${errors.date ? ' input-error' : ''}`} style={{ flex: 1 }} type="date" value={form.date} onChange={(event) => updateField('date', event.target.value)} data-testid="input-report-date" aria-invalid={Boolean(errors.date)} />
+                  <button className="button button-secondary" style={{ flex: '0 0 auto', height: 47 }} type="button" onClick={() => setShowNewMonthDialog(true)} data-testid="button-new-month"><CalendarPlus size={15} /> New Month</button>
+                </div>
                 {errors.date && <span className="field-error" role="alert">{errors.date}</span>}
               </div>
               <div className="field">
@@ -743,6 +758,13 @@ function App() {
       {feedbackMessage && <div className="toast-message" role="status" data-testid="status-feedback">{feedbackMessage}</div>}
       {showLogin && <LoginDialog onClose={() => setShowLogin(false)} onSuccess={() => { setIsAdmin(true); setShowLogin(false); flash('Logged in as admin.'); }} />}
       {showManager && <ModelManager catalog={catalog} onClose={() => setShowManager(false)} onChanged={loadModels} onUnauthorized={() => { setIsAdmin(false); setShowManager(false); }} />}
+      {showNewMonthDialog && <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowNewMonthDialog(false); }}>
+        <div className="clear-dialog" role="dialog" aria-modal="true" aria-labelledby="new-month-dialog-title">
+          <h2 id="new-month-dialog-title">New Month</h2>
+          <p>Reset daily sales report record for new month.</p>
+          <div className="dialog-actions"><button className="button button-secondary" type="button" onClick={() => setShowNewMonthDialog(false)} data-testid="button-cancel-new-month">Cancel</button><button className="button button-primary" type="button" onClick={startNewMonth} data-testid="button-confirm-new-month">Yes</button></div>
+        </div>
+      </div>}
       {showClearDialog && <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowClearDialog(false); }}>
         <div className="clear-dialog" role="dialog" aria-modal="true" aria-labelledby="clear-dialog-title">
           <button className="button button-quiet" type="button" aria-label="Close clear confirmation" onClick={() => setShowClearDialog(false)} data-testid="button-close-clear-dialog" style={{ position: 'absolute', margin: '-12px -12px 0 0', right: '22px' }}><X size={17} /></button>
