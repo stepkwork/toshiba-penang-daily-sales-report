@@ -355,7 +355,7 @@ function ModelManager({ catalog, onClose, onChanged, onUnauthorized }: { catalog
         </div>
         <form className="manager-add" onSubmit={add}>
           <input className="input" type="text" placeholder={`New ${category} model`} maxLength={80} value={newName} onChange={(event) => setNewName(event.target.value)} data-testid="input-new-model" />
-          <input className="input" type="text" inputMode="decimal" placeholder="Price (RM)" style={{ maxWidth: 110 }} value={newPrice} onChange={(event) => setNewPrice(event.target.value)} data-testid="input-new-model-price" />
+          <input className="input" type="text" inputMode="decimal" placeholder="Price (RM)" value={newPrice} onChange={(event) => setNewPrice(event.target.value)} data-testid="input-new-model-price" />
           <button className="button button-primary" type="submit" disabled={busy || !newName.trim()} data-testid="button-add-model"><Plus size={14} /> Add</button>
         </form>
         {error && <span className="field-error" role="alert">{error}</span>}
