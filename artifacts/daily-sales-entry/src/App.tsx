@@ -388,15 +388,17 @@ function App() {
   const [storeHistory, setStoreHistory] = useState<string[]>(() => loadHistory(STORE_HISTORY_KEY));
   const [targetHistory, setTargetHistory] = useState<string[]>(() => loadHistory(TARGET_HISTORY_KEY));
   const [previousMtd, setPreviousMtd] = useState('');
+  const [mtdManual, setMtdManual] = useState(false);
   useEffect(() => {
     const total = productsTotal(form.products);
     setForm((current) => (current.todaySales === total ? current : { ...current, todaySales: total }));
   }, [form.products]);
   useEffect(() => {
+    if (mtdManual) return;
     const hasValue = previousMtd.trim() || form.todaySales.trim();
     const mtd = hasValue ? (toNumber(previousMtd) + toNumber(form.todaySales)).toFixed(2) : '';
     setForm((current) => (current.mtdSales === mtd ? current : { ...current, mtdSales: mtd }));
-  }, [previousMtd, form.todaySales]);
+  }, [previousMtd, form.todaySales, mtdManual]);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 300);
@@ -463,6 +465,15 @@ function App() {
       return rest;
     });
     flash('Previous target and MTD sales recalled.');
+  };
+  const toggleMtdEdit = () => {
+    if (mtdManual) {
+      setMtdManual(false);
+      flash('MTD sales is automatic again.');
+    } else {
+      setMtdManual(true);
+      document.getElementById('mtd-sales')?.focus();
+    }
   };
   const clearModels = () => {
     setForm((current) => ({ ...current, products: emptyProducts() }));
@@ -537,6 +548,7 @@ function App() {
   const clearAll = () => {
     setForm(initialForm());
     setPreviousMtd('');
+    setMtdManual(false);
     try { localStorage.removeItem(SAVED_FORM_KEY); } catch { /* storage unavailable */ }
     setShowClearDialog(false);
     setErrors({});
@@ -590,7 +602,7 @@ function App() {
               </div>
               <div className="field">
                 <label htmlFor="mtd-sales">MTD sales</label>
-                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="mtd-sales" className={`input${errors.mtdSales ? ' input-error' : ''}`} type="text" readOnly tabIndex={-1} title="Previous MTD plus today's sales" placeholder="0.00" value={form.mtdSales} data-testid="input-mtd-sales" aria-invalid={Boolean(errors.mtdSales)} /></div>
+                <div className="input-wrap"><span className="currency" aria-hidden="true">RM</span><input id="mtd-sales" className={`input${errors.mtdSales ? ' input-error' : ''}`} type="text" readOnly={!mtdManual} tabIndex={mtdManual ? 0 : -1} inputMode="decimal" title="Previous MTD plus today's sales" placeholder="0.00" value={form.mtdSales} onChange={(event) => updateField('mtdSales', event.target.value)} data-testid="input-mtd-sales" aria-invalid={Boolean(errors.mtdSales)} /></div>
                 {errors.mtdSales && <span className="field-error" role="alert">{errors.mtdSales}</span>}
               </div>
               <div className="field">
@@ -599,8 +611,9 @@ function App() {
                 {errors.todaySales && <span className="field-error" role="alert">{errors.todaySales}</span>}
               </div>
             </div>
-            <div style={{ marginTop: 14 }}>
+            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button className="button button-secondary" type="button" onClick={recallPreviousSales} data-testid="button-previous-sales"><History size={15} /> Previous Sales</button>
+              <button className="button button-secondary" type="button" onClick={toggleMtdEdit} data-testid="button-edit-mtd"><Pencil size={14} /> {mtdManual ? 'Auto MTD' : 'Edit MTD'}</button>
             </div>
           </section>
 
