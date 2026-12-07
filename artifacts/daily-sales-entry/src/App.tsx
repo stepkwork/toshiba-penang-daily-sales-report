@@ -575,7 +575,7 @@ function App() {
 
       <main className="main-grid">
         <div className="form-column">
-          <div style={{ textAlign: 'center', marginBottom: 16 }}>
+          <div style={{ textAlign: 'center', margin: '-14px 0 12px' }}>
             <button className="button button-secondary" type="button" onClick={() => window.location.reload()} data-testid="button-refresh"><RotateCcw size={15} /> Refresh</button>
             <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.75 }}>Please refresh to fill in new report</p>
           </div>
