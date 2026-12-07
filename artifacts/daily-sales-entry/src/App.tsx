@@ -409,6 +409,7 @@ function App() {
   const [form, setForm] = useState<ReportForm>(loadSavedForm);
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [showNewMonthDialog, setShowNewMonthDialog] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [errors, setErrors] = useState<ErrorMap>({});
   const [catalog, setCatalog] = useState<ModelCatalog>(FALLBACK_CATALOG);
@@ -626,6 +627,7 @@ function App() {
           <img className="toshiba-logo" src={toshibaLogo} alt="Toshiba" />
         </div>
         <div className="topbar-actions">
+          <button className="button button-secondary admin-button survey-button" type="button" aria-label="How to use" title="How to use" onClick={() => setShowHelp(true)} data-testid="button-help"><span style={{ fontWeight: 800, fontSize: 18 }}>?</span></button>
           <a className="button button-secondary admin-button survey-button" href={SURVEY_URL} target="_blank" rel="noopener noreferrer" aria-label="Open survey" title="Survey" data-testid="link-survey"><ClipboardList size={18} /></a>
           {isAdmin ? (
             <>
@@ -777,6 +779,22 @@ function App() {
       {feedbackMessage && <div className="toast-message" role="status" data-testid="status-feedback">{feedbackMessage}</div>}
       {showLogin && <LoginDialog onClose={() => setShowLogin(false)} onSuccess={() => { setIsAdmin(true); setShowLogin(false); flash('Logged in as admin.'); }} />}
       {showManager && <ModelManager catalog={catalog} onClose={() => setShowManager(false)} onChanged={loadModels} onUnauthorized={() => { setIsAdmin(false); setShowManager(false); }} />}
+      {showHelp && <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}>
+        <div className="clear-dialog help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-dialog-title">
+          <h2 id="help-dialog-title">How to use</h2>
+          <ol className="help-steps">
+            <li>Fill store name.</li>
+            <li>Report date: if today, the calendar is already set to today.</li>
+            <li>Set outlet target.</li>
+            <li>MTD and Today's sales need no input; they are filled automatically based on the chosen models.</li>
+            <li>Fill in the sold models and qty, then scroll down or tap the button at the bottom right to generate the WhatsApp report and choose the group to send.</li>
+            <li>Write any feedback/remarks to draw attention to your outlet.</li>
+            <li>For the next report, scroll up or press the back to top button, then press Refresh to clear everything.</li>
+            <li>After refreshing, tap Previous Sales to fill back the previous MTD sales, then fill in the sales as usual.</li>
+          </ol>
+          <div className="dialog-actions"><button className="button button-primary" type="button" onClick={() => setShowHelp(false)} data-testid="button-close-help">Got it</button></div>
+        </div>
+      </div>}
       {showNewMonthDialog && <div className="clear-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowNewMonthDialog(false); }}>
         <div className="clear-dialog" role="dialog" aria-modal="true" aria-labelledby="new-month-dialog-title">
           <h2 id="new-month-dialog-title">New Month</h2>
