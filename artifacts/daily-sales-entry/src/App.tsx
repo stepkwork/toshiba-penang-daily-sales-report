@@ -140,13 +140,25 @@ function productsTotal(products: ProductEntries) {
   return any ? (cents / 100).toFixed(2) : '';
 }
 
+function toNumber(value: string) {
+  const n = Number(value.trim().replace(/,/g, ''));
+  return Number.isFinite(n) ? n : 0;
+}
+
+// When MTD is blank, use the last saved MTD plus today's sales.
+function withAutoMtd(form: ReportForm): ReportForm {
+  if (form.mtdSales.trim()) return form;
+  const previous = loadPreviousSales();
+  const total = (previous ? toNumber(previous.mtdSales) : 0) + toNumber(form.todaySales);
+  return { ...form, mtdSales: total.toFixed(2) };
+}
+
 function validateForm(form: ReportForm): ErrorMap {
   const errors: ErrorMap = {};
   const requiredFields: Array<[keyof Omit<ReportForm, 'products'>, string]> = [
     ['storeName', 'Enter a store name.'],
     ['date', 'Select a report date.'],
     ['target', 'Enter a target amount.'],
-    ['mtdSales', 'Enter the MTD sales amount.'],
     ['todaySales', "Add product prices to calculate today's sales."],
   ];
 
@@ -499,18 +511,23 @@ function App() {
   };
   const submitToWhatsApp = () => {
     if (!validateBeforeSubmit()) return;
+    const finalForm = withAutoMtd(form);
+    if (finalForm !== form) setForm(finalForm);
     try {
-      localStorage.setItem(SAVED_FORM_KEY, JSON.stringify(form));
-      localStorage.setItem(PREVIOUS_SALES_KEY, JSON.stringify({ target: form.target, mtdSales: form.mtdSales }));
+      localStorage.setItem(SAVED_FORM_KEY, JSON.stringify(finalForm));
+      localStorage.setItem(PREVIOUS_SALES_KEY, JSON.stringify({ target: finalForm.target, mtdSales: finalForm.mtdSales }));
     } catch { /* storage unavailable */ }
-    const url = `https://wa.me/?text=${encodeURIComponent(report)}`;
+    const url = `https://wa.me/?text=${encodeURIComponent(buildReport(finalForm))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
     flash('Report ready — opening WhatsApp.');
   };
   const copyReport = async () => {
     if (!validateBeforeSubmit()) return;
+    const finalForm = withAutoMtd(form);
+    if (finalForm !== form) setForm(finalForm);
+    const text = buildReport(finalForm);
     try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(report);
+      if (navigator.clipboard) await navigator.clipboard.writeText(text);
       else throw new Error('Clipboard unavailable');
       flash('Report copied to clipboard.');
     } catch {
