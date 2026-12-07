@@ -655,7 +655,7 @@ function App() {
               <div className="field">
                 <label htmlFor="report-date">Report date</label>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
-                  <input id="report-date" className={`input${errors.date ? ' input-error' : ''}`} style={{ flex: 1 }} type="date" value={form.date} onChange={(event) => updateField('date', event.target.value)} data-testid="input-report-date" aria-invalid={Boolean(errors.date)} />
+                  <input id="report-date" className={`input${errors.date ? ' input-error' : ''}`} style={{ flex: 1, minWidth: 140 }} type="date" value={form.date} onChange={(event) => updateField('date', event.target.value)} data-testid="input-report-date" aria-invalid={Boolean(errors.date)} />
                   <button className="button button-secondary" style={{ flex: '0 0 auto', height: 47 }} type="button" onClick={() => setShowNewMonthDialog(true)} data-testid="button-new-month"><CalendarPlus size={15} /> New Month</button>
                 </div>
                 {errors.date && <span className="field-error" role="alert">{errors.date}</span>}

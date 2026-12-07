@@ -381,7 +381,8 @@ input[type="date"].input::-webkit-datetime-edit { padding: 0; line-height: norma
   .main-grid { padding: 20px 34px 36px; }
   .footer-note { min-height: 51px; padding: 0 34px 36px; }
   .form-card, .products-card, .preview-card { padding: 25px; }
-  .field-grid { grid-template-columns: 1.35fr 1fr 1fr; }
+  .field-grid { grid-template-columns: 1fr 1fr; }
+  .field-grid > .field:nth-child(-n+2) { grid-column: 1 / -1; }
   .form-actions { flex-direction: row; justify-content: space-between; align-items: center; }
   .form-actions .button-primary { min-width: 220px; }
 }
