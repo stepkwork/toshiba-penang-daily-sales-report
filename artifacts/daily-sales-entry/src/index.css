@@ -317,6 +317,7 @@ button:disabled { cursor: not-allowed; }
 .scroll-top { position: fixed; z-index: 15; right: 18px; bottom: 18px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink-soft); background: var(--card); border: 1px solid var(--line); border-radius: 50%; box-shadow: 0 2px 8px rgba(59,16,21,.14); animation: toast-in .25s ease both; transition: transform .18s ease, color .18s ease, background-color .18s ease; }
 .scroll-top:hover { color: var(--ink); background: hsl(var(--secondary)); transform: translateY(-2px); }
 .scroll-top:focus-visible { outline: 3px solid rgba(227,6,19,.3); outline-offset: 2px; }
+.scroll-top.go-generate { bottom: 72px; }
 .preview-card { padding: 20px; background: var(--ink); color: var(--paper); border: 0; box-shadow: 7px 7px 0 var(--lime); }
 .preview-card .section-title { color: var(--paper); }
 .preview-status { display: inline-flex; align-items: center; gap: 7px; color: var(--lime); font: 500 10px/1 var(--app-font-mono); letter-spacing: .05em; text-transform: uppercase; }

@@ -703,6 +703,7 @@ function App() {
       </main>
       <div className="footer-note" aria-hidden="true" />
 
+      <button className="scroll-top go-generate" type="button" aria-label="Go to Generate WhatsApp report" title="Go to Generate WhatsApp report" onClick={() => document.querySelector('[data-testid="button-send-whatsapp"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} data-testid="button-go-generate"><MessageCircle size={20} /></button>
       {showScrollTop && <button className="scroll-top" type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} data-testid="button-scroll-top"><ArrowUp size={20} /></button>}
       {feedbackMessage && <div className="toast-message" role="status" data-testid="status-feedback">{feedbackMessage}</div>}
       {showLogin && <LoginDialog onClose={() => setShowLogin(false)} onSuccess={() => { setIsAdmin(true); setShowLogin(false); flash('Logged in as admin.'); }} />}
