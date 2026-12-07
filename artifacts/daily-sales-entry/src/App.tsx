@@ -556,7 +556,9 @@ function App() {
           <section className="section-card products-card" aria-labelledby="products-title">
             <div className="section-heading"><h2 className="section-title" id="products-title">Product movement</h2><span className="section-index">02 / 03</span></div>
             <p className="products-intro">Only completed rows appear in your summary. Leave a category blank if there was no movement.</p>
-            <button className="button button-quiet" type="button" onClick={clearModels} data-testid="button-clear-models"><RotateCcw size={15} /> Clear Model</button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '14px 0 18px' }}>
+              <button className="button button-quiet" type="button" onClick={clearModels} data-testid="button-clear-models"><RotateCcw size={15} /> Clear all model</button>
+            </div>
             <div className="product-list">
               {PRODUCT_CODES.map((code) => (
                 <section className="category-group" key={code} aria-label={`${code} products`}>
