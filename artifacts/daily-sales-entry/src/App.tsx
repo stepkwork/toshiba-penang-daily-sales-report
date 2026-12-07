@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUp, CalendarPlus, Check, Clipboard, ClipboardList, History, KeyRound, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
+import { ArrowUp, CalendarPlus, Check, CircleHelp, Clipboard, ClipboardList, History, KeyRound, Lock, LogOut, MessageCircle, Pencil, Plus, RotateCcw, Send, Settings, Trash2, X } from 'lucide-react';
 import modelCatalogText from '@assets/Pasted-FFC-AW-T26D2000QM-MG-FFC-AW-T26D1800MM-MG-FFC-AW-T26D14_1785926348305.txt?raw';
 import toshibaLogo from '@assets/image_1785926761492.png';
 
@@ -627,7 +627,7 @@ function App() {
           <img className="toshiba-logo" src={toshibaLogo} alt="Toshiba" />
         </div>
         <div className="topbar-actions">
-          <button className="button button-secondary admin-button survey-button" type="button" aria-label="How to use" title="How to use" onClick={() => setShowHelp(true)} data-testid="button-help"><span style={{ fontWeight: 800, fontSize: 18 }}>?</span></button>
+          <button className="button button-secondary admin-button survey-button" type="button" aria-label="How to use" title="How to use" onClick={() => setShowHelp(true)} data-testid="button-help"><CircleHelp size={18} /></button>
           <a className="button button-secondary admin-button survey-button" href={SURVEY_URL} target="_blank" rel="noopener noreferrer" aria-label="Open survey" title="Survey" data-testid="link-survey"><ClipboardList size={18} /></a>
           {isAdmin ? (
             <>
