@@ -644,9 +644,9 @@ function App() {
                 {errors.todaySales && <span className="field-error" role="alert">{errors.todaySales}</span>}
               </div>
             </div>
-            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className="button button-secondary" type="button" onClick={recallPreviousSales} data-testid="button-previous-sales"><History size={15} /> Previous Sales</button>
-              <button className="button button-secondary" type="button" onClick={editMtd} data-testid="button-edit-mtd"><Pencil size={14} /> Edit MTD</button>
+            <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
+              <button className="button button-secondary" style={{ flex: 1, justifyContent: 'center' }} type="button" onClick={recallPreviousSales} data-testid="button-previous-sales"><History size={15} /> Previous Sales</button>
+              <button className="button button-secondary" style={{ flex: 1, justifyContent: 'center' }} type="button" onClick={editMtd} data-testid="button-edit-mtd"><Pencil size={14} /> Edit MTD</button>
             </div>
           </section>
 
